@@ -234,7 +234,10 @@ func (p *Poller) pollOnce(ctx context.Context, ifModSince string, firstRun bool)
 			if seen {
 				continue
 			}
-			p.dispatch(n)
+			if err := p.dispatch(n); err != nil {
+				p.log.Warn("dispatch failed; skipping MarkSeen", "err", err, "thread", n.GetID())
+				continue
+			}
 			_ = p.store.MarkSeen(n.GetID(), updatedAt)
 		}
 		return nextInterval, newLastModified, status, 0, nil
@@ -252,7 +255,7 @@ func (p *Poller) pollOnce(ctx context.Context, ifModSince string, firstRun bool)
 	}
 }
 
-func (p *Poller) dispatch(n *github.Notification) {
+func (p *Poller) dispatch(n *github.Notification) error {
 	repo := ""
 	if r := n.GetRepository(); r != nil {
 		repo = r.GetFullName()
@@ -270,8 +273,9 @@ func (p *Poller) dispatch(n *github.Notification) {
 		Summary: repo,
 		Body:    body,
 	}); err != nil {
-		p.log.Warn("notify failed", "err", err, "thread", n.GetID())
+		return fmt.Errorf("notify: %w", err)
 	}
+	return nil
 }
 
 func (p *Poller) sleep(ctx context.Context, d time.Duration) {
