@@ -54,6 +54,10 @@ func OpenAt(path string) (*Store, error) {
 		_ = db.Close()
 		return nil, err
 	}
+	if err := s.Prune(90 * 24 * time.Hour); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
 	return s, nil
 }
 
@@ -72,6 +76,7 @@ func (s *Store) migrate() error {
 			notified_at TEXT NOT NULL,
 			PRIMARY KEY (thread_id, updated_at)
 		)`,
+		`CREATE INDEX IF NOT EXISTS idx_seen_notified_at ON seen(notified_at)`,
 	}
 	for _, q := range stmts {
 		if _, err := s.db.Exec(q); err != nil {
@@ -79,6 +84,13 @@ func (s *Store) migrate() error {
 		}
 	}
 	return nil
+}
+
+// Prune deletes seen rows older than the given duration. Safe to call on every Open().
+func (s *Store) Prune(olderThan time.Duration) error {
+	cutoff := time.Now().UTC().Add(-olderThan).Format(time.RFC3339)
+	_, err := s.db.Exec(`DELETE FROM seen WHERE notified_at < ?`, cutoff)
+	return err
 }
 
 func (s *Store) LoadCheckpoint() (Checkpoint, error) {
