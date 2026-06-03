@@ -4,8 +4,7 @@ A headless GitHub notifications daemon for Linux (coming soon for Windows & Mac)
 Notifications REST API and dispatches native toasts via D-Bus. No UI, no tray
 icon — just a background service you wire into systemd and forget about.
 
-> **Status:** alpha. Useful for personal use; a handful of HIGH-priority bugs
-> are tracked in issues. See [Limitations](#limitations).
+> issues are tracked. See [Limitations](#limitations).
 
 ## Why
 
