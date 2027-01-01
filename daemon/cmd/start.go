@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
-	"os"
 	"os/signal"
 	"syscall"
 
@@ -17,7 +17,10 @@ import (
 	"github.com/sanguine59/ghlistend/daemon/internal/store"
 )
 
-var notifyExisting bool
+var (
+	notifyExisting bool
+	debug          bool
+)
 
 var startCmd = &cobra.Command{
 	Use:   "start",
@@ -27,7 +30,16 @@ var startCmd = &cobra.Command{
 
 func init() {
 	startCmd.Flags().BoolVar(&notifyExisting, "notify-existing", false, "fire toasts for notifications already unread on first run")
+	startCmd.Flags().BoolVar(&debug, "debug", false, "log poll details to stderr")
 	rootCmd.AddCommand(startCmd)
+}
+
+func startLogger(out io.Writer) *slog.Logger {
+	level := slog.LevelInfo
+	if debug {
+		level = slog.LevelDebug
+	}
+	return slog.New(slog.NewTextHandler(out, &slog.HandlerOptions{Level: level}))
 }
 
 func runStart(cmd *cobra.Command, args []string) error {
@@ -36,7 +48,7 @@ func runStart(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	log := startLogger(cmd.ErrOrStderr())
 
 	st, err := store.Open()
 	if err != nil {

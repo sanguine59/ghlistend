@@ -130,7 +130,7 @@ echo "$GITHUB_PAT" | ghlistend login
 
 ### 3. Run the daemon
 
-**Foreground** (useful for testing — logs go to stdout):
+**Foreground** (useful for testing — logs go to stderr):
 
 ```bash
 ghlistend start
@@ -180,6 +180,7 @@ ghlistend --help     # full command reference
 | Flag | Default | Description |
 |---|---|---|
 | `--notify-existing` | off | Fire toasts for notifications already unread when the daemon first starts. By default only new activity after first start is notified. |
+| `--debug` | off | Include debug logs for unchanged polls and received notification counts. |
 | `--config <path>` | `$XDG_CONFIG_HOME/ghlistend/config.toml` | Path to a custom config file. |
 
 ## File locations
@@ -207,6 +208,9 @@ secret-tool store --label test service test username test
 ```
 
 **No toasts appear but the daemon is running**
+Run `ghlistend start --debug` in the foreground in place of the service.
+Look for `no changes` or `received notifications` to see what the poller gets.
+
 Check that a notification daemon is running (e.g. `dunst`, `mako`). Test
 that D-Bus notifications work at all with:
 ```bash
