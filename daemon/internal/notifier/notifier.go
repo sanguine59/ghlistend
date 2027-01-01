@@ -24,7 +24,8 @@ type Notification struct {
 }
 
 func New() (*Notifier, error) {
-	conn, err := dbus.SessionBus()
+	// Close owns this connection. SessionBus would share it with other callers.
+	conn, err := dbus.ConnectSessionBus()
 	if err != nil {
 		return nil, fmt.Errorf("dbus session bus: %w", err)
 	}
